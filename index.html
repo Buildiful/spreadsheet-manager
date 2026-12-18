@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#173954">
+  <meta name="description" content="Manage spreadsheet data, filter unwanted fields and records, and export locally.">
+  <title>Spreadsheet Manager by Buildiful®</title>
+  
+  <link rel="icon" href="./assets/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./js/buildiful-analytics.js"
+    data-measurement-id="G-TG14RBXLTF"
+    data-tool-name="Spreadsheet Manager"
+    data-privacy-url="./privacy.html"
+    data-events="import_files,export_csv,export_xlsx"></script>
+  <script defer src="./js/theme.js"></script>
+  <script type="module" src="./js/app.js?rev=20261218c"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="header-inner">
+        <a class="brand" href="https://buildiful.com/" aria-label="Buildiful® website">
+          
+          <img src="./assets/buildiful-logo-white.png" alt="Buildiful®">
+        </a>
+        <span class="divider" aria-hidden="true"></span>
+        <a class="tool-name" href="https://buildiful.github.io/spreadsheet-manager/" aria-current="page">Spreadsheet Manager</a>
+        <button id="themeToggle" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme"></button>
+      </div>
+    </header>
+    <main class="main">
+      <section id="importZone" class="import-zone">
+        <div class="upload-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="5" width="28" height="30" rx="4"/><path d="M6 14h28M6 22h28M6 29h28M15 14v21M25 14v21"/></svg></div>
+        <div class="import-copy"><h1>Import spreadsheets</h1><p>CSV, TSV, XLSX or ZIP of CSV files. Files stay on your device.</p></div>
+        <input id="fileInput" type="file" accept=".csv,.tsv,.xlsx,.zip" multiple hidden>
+        <div class="import-actions"><button id="addFiles" class="primary" type="button">Choose files</button><button id="addReferences" class="secondary" type="button">Add reference files</button></div>
+      </section>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <div id="workspace" hidden>
+        <section class="files-bar" aria-label="Imported spreadsheets">
+          <div id="fileList" class="file-list"></div>
+          <button id="clearFiles" class="ghost small" type="button">Clear all</button>
+        </section>
+        <section class="panel global-panel" aria-labelledby="global-title">
+          <div class="section-head"><h2 id="global-title">All files</h2><span id="globalCount" class="muted"></span></div>
+          <div class="toolbar wrap">
+            <label class="grow">Field name <select id="globalField" aria-label="Field name to exclude across all files"></select></label>
+            <button id="addGlobalField" class="secondary" type="button">Exclude everywhere</button>
+          </div>
+          <div id="globalRules" class="chips"></div>
+          <div class="toolbar wrap cleanup-options"><label class="check-label" title="Clear remaining exact references without excluding their rows"><input id="clearExact" type="checkbox"> Clear remaining exact ID matches</label><label class="check-label"><input id="clearUnparsed" type="checkbox"> Clear unparsed structured text</label><label class="check-label"><input id="clearEmbedded" type="checkbox"> Clear text with excluded ID tokens</label></div>
+        </section>
+        <section class="panel work-panel">
+          <div class="section-head current-head"><div><h2 id="currentName"></h2><p id="currentStats" class="muted"></p></div><button id="removeFile" class="ghost small" type="button">Remove file</button></div>
+          <label class="check-label reference-switch"><input id="referenceOnly" type="checkbox"> Reference only — never export this file</label>
+          <nav class="tabs" aria-label="Filter options" role="tablist">
+            <button data-tab="fields" role="tab">Columns</button>
+            <button data-tab="rows" role="tab">Rows</button>
+            <button data-tab="links" role="tab">Linked data</button>
+            <button data-tab="preview" role="tab">Preview</button>
+          </nav>
+          <div id="fieldsTab" class="tab-panel" role="tabpanel">
+            <div class="toolbar wrap"><input id="fieldSearch" type="search" placeholder="Search fields" aria-label="Search field names" class="grow"><label>Group by<select id="groupFields"><option value="array">Array paths</option><option value="section">Top-level sections</option><option value="exact">Individual columns</option><option value="json">JSON properties</option></select></label></div>
+            <div class="toolbar wrap compact"><button id="keepVisible" class="secondary small">Include shown</button><button id="excludeVisible" class="secondary small">Exclude shown</button><span id="fieldCount" class="muted"></span></div>
+            <div id="fieldList" class="field-list"></div>
+          </div>
+          <div id="rowsTab" class="tab-panel" role="tabpanel" hidden>
+            <form id="rowRuleForm" class="rule-form">
+              <label>Field<select id="rowField"></select></label>
+              <label>Match<select id="rowOperator"><option value="equals">Equals</option><option value="contains">Contains</option><option value="starts">Starts with</option><option value="blank">Is blank</option><option value="notblank">Is not blank</option></select></label>
+              <label class="rule-values">Values (one per line)<textarea id="rowValues" rows="3" placeholder="Enter values to exclude"></textarea></label>
+              <button type="submit" class="primary">Exclude matching rows</button>
+            </form>
+            <div id="rowRules" class="rules"></div>
+            <p class="hint">Rules use case-insensitive matching on original values. You can also uncheck individual rows in Preview.</p>
+          </div>
+          <div id="linksTab" class="tab-panel" role="tabpanel" hidden>
+            <label class="block-label">Record ID field<select id="identityField"></select></label>
+            <p class="hint">Excluded rows contribute their IDs across all files, including reference-only files.</p>
+            <form id="linkRuleForm" class="rule-form link-form">
+              <label>Reference field<select id="linkField"></select></label>
+              <label>When it matches a removed ID<select id="linkAction"><option value="row">Exclude entire row</option><option value="cell">Clear matching value</option><option value="section">Clear containing subsection</option></select></label>
+              <button type="submit" class="primary">Add link rule</button>
+            </form>
+            <div id="linkRules" class="rules"></div>
+            <details class="manual-ids"><summary>Additional IDs to exclude across files</summary><label>One exact ID per line<textarea id="manualIds" rows="4" placeholder="Paste known IDs"></textarea></label><button id="applyIds" class="secondary small">Apply IDs</button></details>
+            <p id="linkStats" class="hint"></p>
+          </div>
+          <div id="previewTab" class="tab-panel" role="tabpanel" hidden>
+            <div class="toolbar wrap"><label>View<select id="previewMode"><option value="output">Filtered preview</option><option value="source">All original rows</option><option value="removed">Excluded rows</option></select></label><label class="grow">Search original rows<input id="rowSearch" type="search" placeholder="Search values"></label><button id="resetManual" class="secondary small">Restore manual exclusions</button></div>
+            <div id="previewNote" class="hint"></div>
+            <div class="table-wrap"><table id="previewTable"></table></div>
+            <div class="toolbar wrap pagination"><button id="prevPage" class="secondary small">Previous rows</button><span id="pageLabel"></span><button id="nextPage" class="secondary small">Next rows</button><span class="grow"></span><button id="prevCols" class="secondary small">Previous columns</button><span id="colLabel"></span><button id="nextCols" class="secondary small">Next columns</button></div>
+          </div>
+        </section>
+        <section class="panel review-panel" aria-labelledby="export-title">
+          <div class="section-head"><h2 id="export-title">Export</h2><span id="exportStats" class="muted"></span></div>
+          <div id="reviewAlert" class="review-alert"></div>
+          <details id="reviewDetails" class="review-details" hidden><summary>Review flagged fields</summary><div id="reviewFields" class="review-fields"></div></details>
+          <div class="toolbar wrap export-toolbar">
+            <label>Files<select id="exportScope"><option value="current">Current file</option><option value="all" selected>All exportable files</option></select></label>
+            <label>Format<select id="exportFormat"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option></select></label>
+            <label>Combine<select id="combineMode"><option value="separate">Separate sheets / CSVs</option><option value="merge">One table (stack rows)</option></select></label>
+            <label id="safeCsvLabel" class="check-label" hidden><input id="safeCsv" type="checkbox" checked> Protect CSV formulas</label>
+            <button id="exportButton" class="primary export-btn" type="button">Export filtered data</button>
+          </div>
+          <p class="hint" id="formatHint"></p>
+        </section>
+      </div>
+    </main>
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>Built by <a href="https://buildiful.com/">Buildiful®</a></span>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="https://buildiful.github.io/">More Tools</a>
+          <a href="./privacy.html">Privacy</a>
+          <span>v1.0.0</span>
+        </nav>
+      </div>
+    </footer>
+  </div>
+  <div id="analyticsConsentRoot"></div>
+</body>
+</html>
